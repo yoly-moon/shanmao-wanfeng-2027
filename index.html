@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>山猫与晚风｜开往 2027</title>
+<style>
+  :root {
+    --bg: #030814;
+    --text: #fff8ec;
+    --muted: rgba(255,248,236,.72);
+    --gold: #f5d99d;
+    --blue: #a9ddff;
+    --pink: #ff9ebd;
+    --line: rgba(255,255,255,.15);
+    --card: rgba(255,255,255,.075);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Serif SC", serif;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 15% 10%, rgba(91,157,255,.25), transparent 30%),
+      radial-gradient(circle at 85% 78%, rgba(255,158,189,.18), transparent 34%),
+      radial-gradient(circle at 50% 45%, rgba(245,217,157,.1), transparent 42%),
+      linear-gradient(180deg, #030814 0%, #08162a 55%, #050b16 100%);
+  }
+
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none !important;
+  }
+
+  #starCanvas { z-index: 1; }
+  #railCanvas { z-index: 2; }
+  #fxCanvas { z-index: 4; }
+
+  #stage {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .scene {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 7vh 7vw 13vh;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(1.035);
+    transition: opacity .9s ease, transform 1.2s ease, visibility .9s;
+    text-align: center;
+  }
+
+  .scene.active {
+    opacity: 1;
+    visibility: visible;
+    transform: scale(1);
+  }
+
+  .eyebrow {
+    color: var(--gold);
+    letter-spacing: .32em;
+    font-size: 12px;
+    margin-bottom: 18px;
+    text-shadow: 0 0 18px rgba(245,217,157,.45);
+  }
+
+  h1 {
+    font-size: clamp(42px, 11vw, 84px);
+    font-weight: 500;
+    letter-spacing: .16em;
+    text-shadow: 0 0 42px rgba(169,221,255,.4);
+    margin-bottom: 18px;
+  }
+
+  h2 {
+    font-size: clamp(27px, 7vw, 48px);
+    font-weight: 500;
+    letter-spacing: .09em;
+    margin-bottom: 20px;
+  }
+
+  p {
+    color: var(--muted);
+    font-size: clamp(15px, 4vw, 18px);
+    line-height: 2;
+    max-width: 680px;
+  }
+
+  .reveal-line {
+    display: block;
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity .9s ease, transform .9s ease;
+  }
+
+  .scene.active .reveal-line {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .scene.active .reveal-line:nth-child(2) { transition-delay: .25s; }
+  .scene.active .reveal-line:nth-child(3) { transition-delay: .5s; }
+  .scene.active .reveal-line:nth-child(4) { transition-delay: .75s; }
+
+  .photo-frame {
+    width: min(62vw, 300px);
+    aspect-ratio: 3 / 4;
+    border-radius: 28px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.25);
+    box-shadow: 0 30px 90px rgba(0,0,0,.5), 0 0 70px rgba(169,221,255,.18);
+    margin-bottom: 28px;
+    animation: floatPhoto 5s ease-in-out infinite;
+  }
+
+  .photo-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  @keyframes floatPhoto {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-9px); }
+  }
+
+  .count-number {
+    font-size: clamp(82px, 24vw, 150px);
+    line-height: 1;
+    color: var(--gold);
+    text-shadow: 0 0 55px rgba(245,217,157,.45);
+    margin: 12px 0;
+  }
+
+  .count-label {
+    color: var(--blue);
+    letter-spacing: .24em;
+  }
+
+  .date-line {
+    margin-top: 26px;
+    color: var(--muted);
+    font-size: 14px;
+    letter-spacing: .12em;
+  }
+
+  /* 时光站台 */
+  .journey-wrap {
+    position: relative;
+    width: min(94vw, 760px);
+    height: min(58vh, 560px);
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
+  }
+
+  .journey-track {
+    width: min(88%, 560px);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 18px 0;
+    transition: transform 1.05s cubic-bezier(.22,.8,.24,1);
+  }
+
+  .station {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 46px 1fr;
+    align-items: center;
+    opacity: .38;
+    transform: scale(.97);
+    transition: opacity .55s, transform .55s, filter .55s;
+  }
+
+  .station.active {
+    opacity: 1;
+    transform: scale(1.025);
+    filter: drop-shadow(0 0 24px rgba(245,217,157,.22));
+  }
+
+  .station-card {
+    position: relative;
+    padding: 17px 19px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: linear-gradient(135deg, rgba(255,255,255,.13), rgba(255,255,255,.045));
+    backdrop-filter: blur(16px);
+    box-shadow: 0 18px 50px rgba(0,0,0,.22);
+    text-align: left;
+    overflow: hidden;
+  }
+
+  .station-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 20%, rgba(255,244,216,.22) 48%, transparent 72%);
+    transform: translateX(-120%);
+    pointer-events: none;
+  }
+
+  .station.active .station-card {
+    border-color: rgba(245,217,157,.62);
+    box-shadow: 0 0 34px rgba(245,217,157,.18), 0 18px 50px rgba(0,0,0,.28);
+  }
+
+  .station.active .station-card::after { animation: cardSweep 1.5s ease-out; }
+
+  @keyframes cardSweep { to { transform: translateX(120%); } }
+
+  .station:nth-child(odd) .station-card { grid-column: 1; }
+  .station:nth-child(even) .station-card { grid-column: 3; }
+
+  .station-dot {
+    grid-column: 2;
+    justify-self: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #10233a;
+    border: 2px solid rgba(169,221,255,.75);
+    box-shadow: 0 0 18px rgba(169,221,255,.6);
+    z-index: 2;
+    transition: all .45s ease;
+  }
+
+  .station.active .station-dot {
+    background: var(--gold);
+    border-color: #fff4d8;
+    box-shadow: 0 0 30px rgba(245,217,157,.95);
+    animation: stationPulse 1.4s ease-out infinite;
+  }
+
+  @keyframes stationPulse {
+    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245,217,157,.55); }
+    70% { transform: scale(1.18); box-shadow: 0 0 0 18px rgba(245,217,157,0); }
+    100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245,217,157,0); }
+  }
+
+  .station-date {
+    color: var(--gold);
+    font-size: 12px;
+    letter-spacing: .14em;
+    margin-bottom: 6px;
+  }
+
+  .station-title { font-size: 17px; margin-bottom: 6px; }
+  .station-desc { font-size: 13.5px; line-height: 1.8; color: var(--muted); }
+
+  /* 双人依偎插画 */
+  .couple-stage {
+    position: relative;
+    width: min(88vw, 430px);
+    height: 210px;
+    margin: 8px auto 10px;
+  }
+
+  .couple-stage::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    width: 250px;
+    height: 42px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(169,221,255,.28), transparent 70%);
+    filter: blur(8px);
+  }
+
+  .person {
+    position: absolute;
+    bottom: 28px;
+    width: 86px;
+    height: 150px;
+    animation: breathe 3.2s ease-in-out infinite;
+  }
+
+  .person.wind { left: calc(50% - 88px); transform-origin: bottom center; animation-delay: .1s; }
+  .person.cat { left: calc(50% + 2px); transform-origin: bottom center; animation-delay: .45s; }
+
+  @keyframes breathe {
+    0%,100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-4px) rotate(.6deg); }
+  }
+
+  .person .head {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 48px;
+    height: 48px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: #ffd9c4;
+    box-shadow: 0 0 22px rgba(255,217,196,.25);
+  }
+
+  .person .hair {
+    position: absolute;
+    top: -7px;
+    left: 50%;
+    width: 54px;
+    height: 30px;
+    transform: translateX(-50%);
+    border-radius: 28px 28px 12px 12px;
+    background: #2b2030;
+  }
+
+  .person.wind .hair {
+    background: linear-gradient(135deg, #2d2520, #120f10);
+  }
+
+  .person.cat .hair {
+    background: linear-gradient(135deg, #3a2b35, #17131d);
+  }
+
+  .person .eye {
+    position: absolute;
+    top: 22px;
+    width: 4px;
+    height: 5px;
+    border-radius: 50%;
+    background: #2b2030;
+  }
+
+  .person .eye.left { left: 15px; }
+  .person .eye.right { right: 15px; }
+
+  .person .blush {
+    position: absolute;
+    top: 30px;
+    width: 9px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(255,126,154,.35);
+  }
+
+  .person .blush.left { left: 9px; }
+  .person .blush.right { right: 9px; }
+
+  .person .body {
+    position: absolute;
+    top: 45px;
+    left: 50%;
+    width: 62px;
+    height: 82px;
+    transform: translateX(-50%);
+    border-radius: 31px 31px 20px 20px;
+  }
+
+  .person.wind .body {
+    background: linear-gradient(180deg, #a9ddff, #5e9ed1);
+    box-shadow: 0 0 28px rgba(169,221,255,.35);
+  }
+
+  .person.cat .body {
+    background: linear-gradient(180deg, #f5d99d, #c99555);
+    box-shadow: 0 0 28px rgba(245,217,157,.32);
+  }
+
+  .person .arm {
+    position: absolute;
+    top: 56px;
+    width: 14px;
+    height: 58px;
+    border-radius: 10px;
+    transform-origin: top center;
+  }
+
+  .person.wind .arm.left {
+    left: 10px;
+    background: #78b8e4;
+    transform: rotate(18deg);
+  }
+
+  .person.wind .arm.right {
+    right: 8px;
+    background: #78b8e4;
+    transform: rotate(-38deg);
+  }
+
+  .person.cat .arm.left {
+    left: 8px;
+    background: #d9ad6d;
+    transform: rotate(38deg);
+  }
+
+  .person.cat .arm.right {
+    right: 10px;
+    background: #d9ad6d;
+    transform: rotate(-18deg);
+  }
+
+  .person .leg {
+    position: absolute;
+    bottom: 0;
+    width: 15px;
+    height: 34px;
+    border-radius: 8px;
+    background: #172238;
+  }
+
+  .person .leg.left { left: 20px; }
+  .person .leg.right { right: 20px; }
+
+  .couple-heart {
+    position: absolute;
+    left: 50%;
+    top: 42px;
+    width: 34px;
+    height: 31px;
+    transform: translateX(-50%) scale(.9);
+    z-index: 5;
+    animation: heartBeat 1.5s ease-in-out infinite;
+    filter: drop-shadow(0 0 14px rgba(255,158,189,.8));
+  }
+
+  .couple-heart::before,
+  .couple-heart::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 18px;
+    height: 28px;
+    border-radius: 18px 18px 0 0;
+    background: linear-gradient(135deg, #ffd1df, #ff7fa8);
+  }
+
+  .couple-heart::before {
+    left: 17px;
+    transform: rotate(-45deg);
+    transform-origin: 0 100%;
+  }
+
+  .couple-heart::after {
+    left: 0;
+    transform: rotate(45deg);
+    transform-origin: 100% 100%;
+  }
+
+  @keyframes heartBeat {
+    0%,100% { transform: translateX(-50%) scale(.9); }
+    50% { transform: translateX(-50%) scale(1.08); }
+  }
+
+  .name-tag {
+    position: absolute;
+    bottom: 4px;
+    font-size: 12px;
+    letter-spacing: .16em;
+    color: var(--muted);
+  }
+
+  .name-tag.wind { left: calc(50% - 78px); color: var(--blue); }
+  .name-tag.cat { right: calc(50% - 78px); color: var(--gold); }
+
+  /* 山猫奔跑 */
+  .cat-run-stage {
+    position: relative;
+    width: min(88vw, 520px);
+    height: 118px;
+    margin: 2px auto 10px;
+    overflow: hidden;
+  }
+
+  .cat-run-stage::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 22px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(245,217,157,.55), transparent);
+    box-shadow: 0 0 16px rgba(245,217,157,.45);
+  }
+
+  .running-cat {
+    position: absolute;
+    left: -18%;
+    bottom: 24px;
+    width: 108px;
+    height: 72px;
+    animation: catRun 7.5s linear infinite;
+  }
+
+  @keyframes catRun {
+    0% { left: -18%; }
+    100% { left: 108%; }
+  }
+
+  .running-cat .body {
+    position: absolute;
+    left: 18px;
+    bottom: 10px;
+    width: 70px;
+    height: 40px;
+    border-radius: 44px 44px 30px 30px;
+    background: linear-gradient(135deg, #ffe7a8, #d99a45);
+    box-shadow: 0 0 30px rgba(245,217,157,.5);
+    animation: catBounce .32s ease-in-out infinite alternate;
+  }
+
+  .running-cat .head {
+    position: absolute;
+    right: -3px;
+    bottom: 22px;
+    width: 37px;
+    height: 35px;
+    border-radius: 50%;
+    background: #ffe7a8;
+  }
+
+  .running-cat .ear {
+    position: absolute;
+    top: -11px;
+    width: 0;
+    height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-bottom: 15px solid #ffe7a8;
+  }
+
+  .running-cat .ear.left { left: 5px; transform: rotate(-13deg); }
+  .running-cat .ear.right { right: 5px; transform: rotate(13deg); }
+
+  .running-cat .eye {
+    position: absolute;
+    top: 15px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #2b2030;
+  }
+
+  .running-cat .eye.one { right: 9px; }
+  .running-cat .eye.two { right: 22px; }
+
+  .running-cat .tail {
+    position: absolute;
+    left: -14px;
+    bottom: 20px;
+    width: 42px;
+    height: 12px;
+    border: 7px solid #e6b86d;
+    border-right: 0;
+    border-top: 0;
+    border-radius: 0 0 0 32px;
+    transform-origin: right center;
+    animation: tailSwing .55s ease-in-out infinite alternate;
+  }
+
+  .running-cat .leg {
+    position: absolute;
+    bottom: 0;
+    width: 10px;
+    height: 17px;
+    border-radius: 6px;
+    background: #4b3422;
+    animation: legRun .28s ease-in-out infinite alternate;
+  }
+
+  .running-cat .leg.one { left: 24px; }
+  .running-cat .leg.two { left: 41px; animation-delay: .14s; }
+  .running-cat .leg.three { right: 20px; animation-delay: .08s; }
+  .running-cat .leg.four { right: 7px; animation-delay: .22s; }
+
+  @keyframes catBounce { to { transform: translateY(-6px); } }
+  @keyframes tailSwing { to { transform: rotate(20deg); } }
+  @keyframes legRun { to { transform: translateY(-7px); } }
+
+  .zodiac-pair {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 14px 0 8px;
+  }
+
+  .zodiac-pill {
+    padding: 13px 24px;
+    border-radius: 999px;
+    border: 1px solid rgba(169,221,255,.32);
+    background: rgba(169,221,255,.08);
+    color: var(--blue);
+    letter-spacing: .1em;
+  }
+
+  .zodiac-pill.gold {
+    border-color: rgba(245,217,157,.38);
+    background: rgba(245,217,157,.08);
+    color: var(--gold);
+  }
+
+  .promise-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    width: min(92vw, 700px);
+  }
+
+  .promise {
+    padding: 22px 18px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+    backdrop-filter: blur(14px);
+    font-size: 15px;
+    line-height: 1.8;
+  }
+
+  .final-title {
+    background: linear-gradient(90deg, #fff4d8, #f5d99d, #ffb8cc);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .blessing {
+    margin-top: 24px;
+    font-size: clamp(18px, 4.8vw, 24px);
+    color: var(--gold);
+    letter-spacing: .14em;
+  }
+
+  .shine-text {
+    background: linear-gradient(90deg, rgba(255,255,255,.55), #fff, rgba(245,217,157,.85), rgba(255,255,255,.55));
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shine 5s linear infinite;
+  }
+
+  @keyframes shine {
+    from { background-position: 0% 50%; }
+    to { background-position: 250% 50%; }
+  }
+
+  .hint {
+    position: fixed;
+    z-index: 5;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,.48);
+    font-size: 12px;
+    letter-spacing: .18em;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .progress {
+    position: fixed;
+    z-index: 6;
+    top: 0;
+    left: 0;
+    height: 2px;
+    width: 0;
+    background: linear-gradient(90deg, var(--blue), var(--gold), var(--pink));
+    box-shadow: 0 0 14px rgba(245,217,157,.6);
+    transition: width .5s ease;
+  }
+
+  .nav-btn, .music-btn {
+    position: fixed;
+    z-index: 10;
+    border: 1px solid rgba(255,255,255,.22);
+    background: rgba(255,255,255,.1);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 10px 18px;
+    font-size: 13px;
+    backdrop-filter: blur(12px);
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+
+  #prevBtn { left: 18px; bottom: max(18px, env(safe-area-inset-bottom)); }
+  #nextBtn { right: 18px; bottom: max(18px, env(safe-area-inset-bottom)); }
+  .music-btn { top: max(18px, env(safe-area-inset-top)); right: 18px; }
+
+  @media (max-width: 640px) {
+    .scene { padding: 7vh 7vw 13vh; }
+    .promise-grid { grid-template-columns: 1fr; }
+    .journey-wrap { height: 58vh; }
+    .station { grid-template-columns: 1fr 34px 1fr; }
+    .station-card { padding: 14px; border-radius: 17px; }
+    .station-title { font-size: 15px; }
+    .station-desc { font-size: 12.5px; }
+    .couple-stage { height: 185px; transform: scale(.9); }
+    .cat-run-stage { height: 100px; }
+    .hint { display: none; }
+    .music-btn { padding: 8px 14px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<audio id="bgMusic" loop preload="auto">
+  <source src="music.mp3" type="audio/mpeg" />
+</audio>
+
+<canvas id="starCanvas"></canvas>
+<canvas id="railCanvas"></canvas>
+<canvas id="fxCanvas"></canvas>
+<div class="progress" id="progress"></div>
+
+<main id="stage">
+  <section class="scene active">
+    <div class="photo-frame"><img src="photo.jpg" alt="山猫与晚风的雪山合照" /></div>
+    <div class="eyebrow">2026 · 12 · 31</div>
+    <h1>山猫与晚风</h1>
+    <p class="reveal-line">在旷野里相遇，向山海继续出发</p>
+  </section>
+
+  <section class="scene">
+    <div class="eyebrow">相伴第</div>
+    <div class="count-number" id="dayCount">280</div>
+    <div class="count-label">天</div>
+    <div class="date-line">2026.03.27 — 2026.12.31 · 共赴 2027</div>
+  </section>
+
+  <section class="scene">
+    <h2>时光列车，逐站停靠</h2>
+    <div class="journey-wrap">
+      <div class="journey-track" id="journeyTrack">
+        <div class="station" data-index="0">
+          <div class="station-card">
+            <div class="station-date">1 月 4 日</div>
+            <div class="station-title">故事开篇</div>
+            <div class="station-desc">一条好友申请，让山猫和晚风的故事开始。</div>
+          </div>
+          <div class="station-dot"></div>
+        </div>
+
+        <div class="station" data-index="1">
+          <div class="station-dot"></div>
+          <div class="station-card">
+            <div class="station-date">3 月 20 日</div>
+            <div class="station-title">长沙</div>
+            <div class="station-desc">第一次结伴远行，在烟火里慢慢熟悉彼此。</div>
+          </div>
+        </div>
+
+        <div class="station" data-index="2">
+          <div class="station-card">
+            <div class="station-date">3 月 27 日</div>
+            <div class="station-title">正式在一起</div>
+            <div class="station-desc">从这一天起，我们成为彼此的偏爱，也开始数着日子一起走。</div>
+          </div>
+          <div class="station-dot"></div>
+        </div>
+
+        <div class="station" data-index="3">
+          <div class="station-dot"></div>
+          <div class="station-card">
+            <div class="station-date">4 月 3 日</div>
+            <div class="station-title">北京 · 长城</div>
+            <div class="station-desc">并肩登上长城，把辽阔的风景一起收下。</div>
+          </div>
+        </div>
+
+        <div class="station" data-index="4">
+          <div class="station-card">
+            <div class="station-date">6 月 18 日</div>
+            <div class="station-title">恩施 · 宜昌</div>
+            <div class="station-desc">走入峡谷与江河，看山看水，并肩同行。</div>
+          </div>
+          <div class="station-dot"></div>
+        </div>
+
+        <div class="station" data-index="5">
+          <div class="station-dot"></div>
+          <div class="station-card">
+            <div class="station-date">8 月 15 日</div>
+            <div class="station-title">洛阳</div>
+            <div class="station-desc">带你回我的母校看看，也把我青春里的一段路，讲给你听。</div>
+          </div>
+        </div>
+
+        <div class="station" data-index="6">
+          <div class="station-card">
+            <div class="station-date">9 月 12 日</div>
+            <div class="station-title">许昌</div>
+            <div class="station-desc">短途出发，随时奔赴一场轻松的约会。</div>
+          </div>
+          <div class="station-dot"></div>
+        </div>
+
+        <div class="station" data-index="7">
+          <div class="station-dot"></div>
+          <div class="station-card">
+            <div class="station-date">国庆</div>
+            <div class="station-title">福州 · 平潭 · 厦门</div>
+            <div class="station-desc">踏过沙滩，吹海上晚风，留下一整片海的记忆。</div>
+          </div>
+        </div>
+
+        <div class="station" data-index="8">
+          <div class="station-card">
+            <div class="station-date">12 月 20 日</div>
+            <div class="station-title">新乡 · 晚风生辰</div>
+            <div class="station-desc">这一天是你的生日。我们一起“洗尽铅华”，却也留有遗憾，没能好好为你准备。但这份心意，会在以后的每一年慢慢补上。</div>
+          </div>
+          <div class="station-dot"></div>
+        </div>
+
+        <div class="station" data-index="9">
+          <div class="station-dot"></div>
+          <div class="station-card">
+            <div class="station-date">12 月 31 日</div>
+            <div class="station-title">第 280 天 · 跨年</div>
+            <div class="station-desc">二百八十天的陪伴，告别旧岁，共赴 2027。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene">
+    <div class="eyebrow">山猫与晚风</div>
+
+    <div class="couple-stage">
+      <div class="person wind">
+        <div class="hair"></div>
+        <div class="head">
+          <div class="eye left"></div>
+          <div class="eye right"></div>
+          <div class="blush left"></div>
+          <div class="blush right"></div>
+        </div>
+        <div class="body"></div>
+        <div class="arm left"></div>
+        <div class="arm right"></div>
+        <div class="leg left"></div>
+        <div class="leg right"></div>
+      </div>
+
+      <div class="person cat">
+        <div class="hair"></div>
+        <div class="head">
+          <div class="eye left"></div>
+          <div class="eye right"></div>
+          <div class="blush left"></div>
+          <div class="blush right"></div>
+        </div>
+        <div class="body"></div>
+        <div class="arm left"></div>
+        <div class="arm right"></div>
+        <div class="leg left"></div>
+        <div class="leg right"></div>
+      </div>
+
+      <div class="couple-heart"></div>
+      <div class="name-tag wind">晚风</div>
+      <div class="name-tag cat">山猫</div>
+    </div>
+
+    <div class="cat-run-stage">
+      <div class="running-cat">
+        <div class="tail"></div>
+        <div class="body"></div>
+        <div class="head">
+          <div class="ear left"></div>
+          <div class="ear right"></div>
+          <div class="eye one"></div>
+          <div class="eye two"></div>
+        </div>
+        <div class="leg one"></div>
+        <div class="leg two"></div>
+        <div class="leg three"></div>
+        <div class="leg four"></div>
+      </div>
+    </div>
+
+    <div class="zodiac-pair">
+      <div class="zodiac-pill">射手座 · 晚风</div>
+      <div class="zodiac-pill gold">水瓶座 · 山猫</div>
+    </div>
+    <p class="reveal-line">一个向往远方，一个忠于自己。</p>
+    <p class="reveal-line">山猫在晚风里自在奔跑，晚风也愿意为它停留。</p>
+  </section>
+
+  <section class="scene">
+    <div class="eyebrow">写给我们</div>
+    <h2 class="shine-text">遇见你，是一件很幸运的事</h2>
+    <p class="reveal-line">我们走过许多城市，也在彼此的陪伴里慢慢成为更稳定、更舒展的人。</p>
+    <p class="reveal-line">不是因为完美才在一起，而是因为愿意一起成长、一起变好。</p>
+  </section>
+
+  <section class="scene">
+    <div class="eyebrow">2027 约定</div>
+    <h2>继续一起出发</h2>
+    <div class="promise-grid">
+      <div class="promise">去看更多没看过的山和海。</div>
+      <div class="promise">尊重彼此的空间，也不吝啬表达想念。</div>
+      <div class="promise">开心一起分享，难过不要一个人扛。</div>
+      <div class="promise">晚风自在，山猫自由，我们一起变得更好。</div>
+    </div>
+    <div class="blessing">岁岁年年，万喜万般宜</div>
+  </section>
+
+  <section class="scene">
+    <div class="eyebrow">最后一页</div>
+    <h2 class="final-title">开往 2027</h2>
+    <p class="reveal-line">从长沙的烟火，到长城的辽阔；从平潭的海风，到新乡的生日。</p>
+    <p class="reveal-line">未来还有很多风景，我都想和你一起看。</p>
+    <div class="blessing">新的一年，也请多多指教</div>
+  </section>
+</main>
+
+<button class="music-btn" id="musicBtn" type="button">♪ 开启音乐</button>
+<button class="nav-btn" id="prevBtn" type="button">上一页</button>
+<button class="nav-btn" id="nextBtn" type="button">下一页</button>
+<div class="hint">点击屏幕或按方向键翻页</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const scenes = Array.from(document.querySelectorAll(".scene"));
+  const progress = document.getElementById("progress");
+  const nextBtn = document.getElementById("nextBtn");
+  const prevBtn = document.getElementById("prevBtn");
+  const musicBtn = document.getElementById("musicBtn");
+  const bgMusic = document.getElementById("bgMusic");
+
+  const journeyTrack = document.getElementById("journeyTrack");
+  const stations = journeyTrack ? Array.from(journeyTrack.children) : [];
+
+  let current = 0;
+  let journeyIndex = 0;
+  let autoTimer = null;
+  let journeyTimer = null;
+  let musicPlaying = false;
+  let musicUnlocked = false;
+  let touchX = 0;
+  let touchY = 0;
+
+  try {
+    const start = new Date(2026, 2, 27);
+    const end = new Date(2026, 11, 31);
+    const dayCount = Math.round((end - start) / 86400000) + 1;
+    const dayEl = document.getElementById("dayCount");
+    if (dayEl) dayEl.textContent = dayCount;
+  } catch (e) {
+    console.warn(e);
+  }
+
+  function playMusic() {
+    if (!bgMusic) return;
+    bgMusic.volume = .38;
+    const p = bgMusic.play();
+    if (p && p.then) {
+      p.then(() => {
+        musicPlaying = true;
+        musicUnlocked = true;
+        musicBtn.textContent = "♪ 暂停音乐";
+      }).catch(() => {
+        musicPlaying = false;
+        musicBtn.textContent = "♪ 点击开启";
+      });
+    }
+  }
+
+  function pauseMusic() {
+    if (!bgMusic) return;
+    bgMusic.pause();
+    musicPlaying = false;
+    musicBtn.textContent = "♪ 开启音乐";
+  }
+
+  function toggleMusic(e) {
+    if (e) e.stopPropagation();
+    musicPlaying ? pauseMusic() : playMusic();
+  }
+
+  musicBtn.addEventListener("click", toggleMusic);
+
+  document.addEventListener("pointerdown", function (e) {
+    if (e.target.closest(".music-btn") || e.target.closest(".nav-btn")) return;
+    if (!musicUnlocked && !musicPlaying) playMusic();
+  }, { once: true });
+
+  function setActiveStation(index) {
+    journeyIndex = index;
+
+    stations.forEach((station, i) => {
+      station.classList.toggle("active", i === index);
+    });
+
+    const active = stations[index];
+    if (!active || !journeyTrack) return;
+
+    const top = active.offsetTop - 18;
+    journeyTrack.style.transform = "translateY(-" + top + "px)";
+
+    setTrainTarget(active, "arriving");
+
+    setTimeout(() => {
+      setTrainTarget(active, "stopped");
+      triggerArrivalBurst(active);
+    }, 720);
+  }
+
+  function startJourney() {
+    clearInterval(journeyTimer);
+    journeyIndex = 0;
+    setTrainMode("journey");
+    setActiveStation(0);
+
+    journeyTimer = setInterval(() => {
+      if (journeyIndex >= stations.length - 1) {
+        clearInterval(journeyTimer);
+        setTimeout(() => {
+          setTrainMode("finale");
+          setTimeout(nextScene, 2100);
+        }, 1500);
+        return;
+      }
+
+      setTrainMode("departing");
+      setTimeout(() => setActiveStation(journeyIndex + 1), 760);
+    }, 3300);
+  }
+
+  function showScene(index) {
+    current = Math.max(0, Math.min(scenes.length - 1, index));
+
+    scenes.forEach((scene, i) => {
+      scene.classList.toggle("active", i === current);
+    });
+
+    progress.style.width = ((current + 1) / scenes.length * 100) + "%";
+    prevBtn.style.visibility = current === 0 ? "hidden" : "visible";
+    nextBtn.textContent = current === scenes.length - 1 ? "再看一次" : "下一页";
+
+    clearInterval(autoTimer);
+    clearInterval(journeyTimer);
+
+    if (current === 2) {
+      startJourney();
+    } else {
+      setTrainMode(current === scenes.length - 1 ? "finale" : "idle");
+    }
+
+    if (current === scenes.length - 1) {
+      startGrandFireworks();
+    } else {
+      stopGrandFireworks();
+    }
+
+    autoTimer = setInterval(() => {
+      if (current !== 2) nextScene();
+    }, 6500);
+  }
+
+  function nextScene() {
+    showScene(current === scenes.length - 1 ? 0 : current + 1);
+  }
+
+  function prevScene() {
+    showScene(current - 1);
+  }
+
+  nextBtn.addEventListener("click", e => {
+    e.stopPropagation();
+    nextScene();
+  });
+
+  prevBtn.addEventListener("click", e => {
+    e.stopPropagation();
+    prevScene();
+  });
+
+  document.addEventListener("click", e => {
+    if (e.target.closest(".nav-btn") || e.target.closest(".music-btn")) return;
+    nextScene();
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      nextScene();
+    }
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      prevScene();
+    }
+  });
+
+  document.addEventListener("touchstart", e => {
+    touchX = e.touches[0].clientX;
+    touchY = e.touches[0].clientY;
+  }, { passive: true });
+
+  document.addEventListener("touchend", e => {
+    const dx = e.changedTouches[0].clientX - touchX;
+    const dy = e.changedTouches[0].clientY - touchY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+      dx < 0 ? nextScene() : prevScene();
+    }
+  }, { passive: true });
+
+  /* 星空 */
+  const starCanvas = document.getElementById("starCanvas");
+  const starCtx = starCanvas.getContext("2d");
+  let stars = [];
+
+  function resizeStars() {
+    starCanvas.width = innerWidth;
+    starCanvas.height = innerHeight;
+  }
+
+  function initStars() {
+    stars = Array.from({ length: 240 }, () => ({
+      x: Math.random() * starCanvas.width,
+      y: Math.random() * starCanvas.height,
+      r: Math.random() * 1.7 + .35,
+      speed: Math.random() * .35 + .05,
+      alpha: Math.random() * .7 + .2,
+      tw: Math.random() * .018 + .006
+    }));
+  }
+
+  function drawStars() {
+    starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+    stars.forEach(s => {
+      s.alpha += s.tw;
+      if (s.alpha > 1 || s.alpha < .18) s.tw *= -1;
+      s.x -= s.speed;
+      if (s.x < 0) {
+        s.x = starCanvas.width;
+        s.y = Math.random() * starCanvas.height;
+      }
+      starCtx.globalAlpha = s.alpha;
+      starCtx.fillStyle = "#fff";
+      starCtx.beginPath();
+      starCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      starCtx.fill();
+    });
+    requestAnimationFrame(drawStars);
+  }
+
+  /* 轨道与列车 */
+  const railCanvas = document.getElementById("railCanvas");
+  const railCtx = railCanvas.getContext("2d");
+
+  let trainMode = "idle";
+  let trainY = 0;
+  let trainTargetY = 0;
+  let trainAlpha = 0;
+  let trainTargetAlpha = 0;
+  let trainScale = 1;
+  let trainTargetScale = 1;
+  let trainSpeed = 0;
+  let trainTargetSpeed = 0;
+  let railPulse = 0;
+  let arrivalPulse = 0;
+
+  function resizeRail() {
+    railCanvas.width = innerWidth;
+    railCanvas.height = innerHeight;
+  }
+
+  function setTrainMode(mode) {
+    trainMode = mode;
+
+    if (mode === "journey") {
+      trainTargetAlpha = 1;
+      trainTargetScale = innerWidth < 640 ? .68 : .82;
+      trainTargetSpeed = 0;
+    } else if (mode === "arriving") {
+      trainTargetAlpha = 1;
+      trainTargetSpeed = 18;
+    } else if (mode === "departing") {
+      trainTargetAlpha = 1;
+      trainTargetSpeed = 34;
+      trainTargetY = railCanvas.height + 260;
+    } else if (mode === "finale") {
+      trainTargetAlpha = 1;
+      trainTargetScale = .86;
+      trainTargetSpeed = 42;
+      trainTargetY = -260;
+    } else {
+      trainTargetAlpha = 0;
+      trainTargetSpeed = 0;
+    }
+  }
+
+  function setTrainTarget(station, state) {
+    if (!station || !railCanvas) return;
+
+    const rect = station.getBoundingClientRect();
+    const centerY = rect.top + rect.height / 2;
+    const offset = innerWidth < 640 ? 72 : 92;
+
+    if (state === "arriving") {
+      trainTargetY = railCanvas.height + 220;
+      trainTargetSpeed = 24;
+    } else if (state === "stopped") {
+      trainTargetY = centerY + offset;
+      trainTargetSpeed = 0;
+    }
+  }
+
+  function roundedRect(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + w - radius, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+    ctx.lineTo(x + w, y + h - radius);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+    ctx.lineTo(x + radius, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+    ctx.lineTo(x, y + radius);
+    ctx.quadraticCurveTo(x, y, x + radius, y);
+    ctx.closePath();
+  }
+
+  function drawRail() {
+    const w = railCanvas.width;
+    const h = railCanvas.height;
+    const cx = w / 2;
+
+    railCtx.save();
+    railCtx.globalAlpha = .72;
+    railCtx.lineCap = "round";
+
+    const grad = railCtx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, "rgba(169,221,255,0)");
+    grad.addColorStop(.18, "rgba(169,221,255,.42)");
+    grad.addColorStop(.55, "rgba(245,217,157,.55)");
+    grad.addColorStop(1, "rgba(255,158,189,.18)");
+
+    railCtx.strokeStyle = grad;
+    railCtx.lineWidth = 2;
+    railCtx.shadowColor = "rgba(169,221,255,.55)";
+    railCtx.shadowBlur = 14;
+
+    [-13, 13].forEach(offset => {
+      railCtx.beginPath();
+      railCtx.moveTo(cx + offset, h * .06);
+      railCtx.bezierCurveTo(
+        cx + offset + Math.sin(railPulse) * 18, h * .3,
+        cx + offset - Math.cos(railPulse) * 16, h * .68,
+        cx + offset, h * .96
+      );
+      railCtx.stroke();
+    });
+
+    railCtx.shadowBlur = 0;
+    railCtx.strokeStyle = "rgba(255,255,255,.16)";
+    railCtx.lineWidth = 2;
+
+    for (let y = h * .08; y < h * .96; y += 34) {
+      const wobble = Math.sin(y * .012 + railPulse) * 8;
+      railCtx.beginPath();
+      railCtx.moveTo(cx - 22 + wobble, y);
+      railCtx.lineTo(cx + 22 + wobble, y);
+      railCtx.stroke();
+    }
+
+    const flowY = (railPulse * 90) % h;
+    railCtx.strokeStyle = "rgba(255,244,216,.8)";
+    railCtx.lineWidth = 3;
+    railCtx.shadowColor = "#f5d99d";
+    railCtx.shadowBlur = 18;
+    railCtx.beginPath();
+    railCtx.moveTo(cx, flowY);
+    railCtx.lineTo(cx, Math.min(h, flowY + 90));
+    railCtx.stroke();
+
+    railCtx.restore();
+  }
+
+  function drawTrain() {
+    if (trainAlpha < .02) return;
+
+    const w = railCanvas.width;
+    const x = w / 2;
+    const y = trainY;
+
+    railCtx.save();
+    railCtx.globalAlpha = trainAlpha;
+    railCtx.translate(x, y);
+    railCtx.scale(trainScale, trainScale);
+
+    const glow = railCtx.createRadialGradient(0, 0, 10, 0, 0, 190);
+    glow.addColorStop(0, "rgba(245,217,157,.34)");
+    glow.addColorStop(.45, "rgba(169,221,255,.13)");
+    glow.addColorStop(1, "rgba(169,221,255,0)");
+    railCtx.fillStyle = glow;
+    railCtx.beginPath();
+    railCtx.arc(0, 0, 190, 0, Math.PI * 2);
+    railCtx.fill();
+
+    if (arrivalPulse > 0) {
+      railCtx.globalAlpha = arrivalPulse * .55;
+      railCtx.strokeStyle = "#f5d99d";
+      railCtx.lineWidth = 3;
+      railCtx.beginPath();
+      railCtx.arc(0, 0, 55 + (1 - arrivalPulse) * 150, 0, Math.PI * 2);
+      railCtx.stroke();
+      railCtx.globalAlpha = trainAlpha;
+    }
+
+    const cars = [
+      { y: -122, h: 78, head: false },
+      { y: -34, h: 78, head: false },
+      { y: 54, h: 90, head: true }
+    ];
+
+    cars.forEach(car => {
+      const bw = car.head ? 94 : 86;
+      const bh = car.h;
+
+      railCtx.shadowColor = car.head ? "rgba(169,221,255,.95)" : "rgba(245,217,157,.55)";
+      railCtx.shadowBlur = car.head ? 30 : 18;
+
+      const g = railCtx.createLinearGradient(-bw / 2, 0, bw / 2, 0);
+      g.addColorStop(0, "#142944");
+      g.addColorStop(.5, car.head ? "#72b1e1" : "#386994");
+      g.addColorStop(1, "#10213a");
+
+      railCtx.fillStyle = g;
+      railCtx.strokeStyle = "rgba(245,217,157,.92)";
+      railCtx.lineWidth = 2;
+      roundedRect(railCtx, -bw / 2, car.y, bw, bh, 18);
+      railCtx.fill();
+      railCtx.stroke();
+
+      railCtx.shadowBlur = 0;
+
+      const winCount = car.head ? 3 : 2;
+      for (let i = 0; i < winCount; i++) {
+        const wy = car.y + 14 + i * 22;
+        const wg = railCtx.createLinearGradient(0, wy, 0, wy + 13);
+        wg.addColorStop(0, "rgba(255,244,216,.98)");
+        wg.addColorStop(1, "rgba(255,190,130,.72)");
+        railCtx.fillStyle = wg;
+        roundedRect(railCtx, -bw / 2 + 12, wy, bw - 24, 13, 6);
+        railCtx.fill();
+
+        const movingX = ((railPulse * 28 + i * 31) % (bw - 28)) - (bw - 28) / 2;
+        railCtx.fillStyle = "rgba(255,255,255,.72)";
+        railCtx.beginPath();
+        railCtx.arc(movingX, wy + 6.5, 1.6, 0, Math.PI * 2);
+        railCtx.fill();
+      }
+
+      railCtx.strokeStyle = "rgba(255,255,255,.18)";
+      railCtx.lineWidth = 1;
+      railCtx.beginPath();
+      railCtx.moveTo(0, car.y + 12);
+      railCtx.lineTo(0, car.y + bh - 12);
+      railCtx.stroke();
+
+      railCtx.fillStyle = "#07101d";
+      railCtx.strokeStyle = "#a9ddff";
+      railCtx.lineWidth = 2;
+      [-bw / 2 + 13, bw / 2 - 13].forEach(wx => {
+        railCtx.beginPath();
+        railCtx.arc(wx, car.y + bh - 4, 7, 0, Math.PI * 2);
+        railCtx.fill();
+        railCtx.stroke();
+      });
+
+      if (car.head) {
+        const beam = railCtx.createLinearGradient(0, car.y + bh, 0, car.y + bh + 150);
+        beam.addColorStop(0, "rgba(255,241,196,.42)");
+        beam.addColorStop(1, "rgba(255,241,196,0)");
+        railCtx.fillStyle = beam;
+        railCtx.beginPath();
+        railCtx.moveTo(-22, car.y + bh - 4);
+        railCtx.lineTo(22, car.y + bh - 4);
+        railCtx.lineTo(62, car.y + bh + 150);
+        railCtx.lineTo(-62, car.y + bh + 150);
+        railCtx.closePath();
+        railCtx.fill();
+
+        railCtx.fillStyle = "#fff1c4";
+        railCtx.shadowColor = "#fff1c4";
+        railCtx.shadowBlur = 22;
+        railCtx.beginPath();
+        railCtx.arc(-18, car.y + bh - 10, 4.5, 0, Math.PI * 2);
+        railCtx.arc(18, car.y + bh - 10, 4.5, 0, Math.PI * 2);
+        railCtx.fill();
+      }
+    });
+
+    railCtx.restore();
+  }
+
+  function drawRail() {
+    railCtx.clearRect(0, 0, railCanvas.width, railCanvas.height);
+    railPulse += .018;
+    arrivalPulse = Math.max(0, arrivalPulse - .018);
+
+    trainAlpha += (trainTargetAlpha - trainAlpha) * .08;
+    trainScale += (trainTargetScale - trainScale) * .08;
+    trainSpeed += (trainTargetSpeed - trainSpeed) * .08;
+    trainY += trainSpeed;
+
+    if (trainMode !== "idle") drawRail();
+    drawTrain();
+
+    requestAnimationFrame(drawRail);
+  }
+
+  /* 光尘、到站粒子、盛大烟花 */
+  const fxCanvas = document.getElementById("fxCanvas");
+  const fxCtx = fxCanvas.getContext("2d");
+  let dust = [];
+  let burst = [];
+  let fireworks = [];
+  let shockwaves = [];
+  let grandTimer = null;
+  let finaleTimer = null;
+
+  function resizeFx() {
+    fxCanvas.width = innerWidth;
+    fxCanvas.height = innerHeight;
+  }
+
+  function spawnDust() {
+    if (trainAlpha < .2) return;
+    dust.push({
+      x: Math.random() * fxCanvas.width,
+      y: Math.random() * fxCanvas.height,
+      r: Math.random() * 2 + .5,
+      vy: Math.random() * .5 + .15,
+      vx: (Math.random() - .5) * .35,
+      alpha: Math.random() * .5 + .15,
+      color: Math.random() > .5 ? "169,221,255" : "245,217,157"
+    });
+  }
+
+  function triggerArrivalBurst(station) {
+    if (!station) return;
+    const rect = station.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+
+    for (let i = 0; i < 56; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Math.random() * 4.5 + 1.5;
+      burst.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        alpha: 1,
+        color: Math.random() > .5 ? "#f5d99d" : "#a9ddff"
+      });
+    }
+  }
+
+  function heartPoint(t, scale) {
+    const x = 16 * Math.pow(Math.sin(t), 3);
+    const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+    return { x: x * scale, y: y * scale };
+  }
+
+  function launchFirework(cx, cy, palette, type) {
+    const count = type === "heart" ? 150 : 110;
+    const baseSpeed = type === "heart" ? 7.2 : 6.8;
+
+    if (type === "heart") {
+      const scale = Math.min(fxCanvas.width, fxCanvas.height) / 48;
+      for (let i = 0; i < count; i++) {
+        const p = heartPoint(Math.PI * 2 * i / count, scale);
+        fireworks.push({
+          x: cx,
+          y: cy,
+          vx: p.x / 32,
+          vy: p.y / 32,
+          alpha: 1,
+          life: 1,
+          decay: .008,
+          size: 2.5,
+          color: palette[i % palette.length],
+          trail: true
+        });
+      }
+    } else {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * baseSpeed + 2.2;
+        fireworks.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          life: 1,
+          decay: Math.random() * .008 + .006,
+          size: Math.random() * 2 + 1.5,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          trail: true
+        });
+      }
+    }
+
+    shockwaves.push({
+      x: cx,
+      y: cy,
+      r: 8,
+      alpha: .55,
+      color: palette[0]
+    });
+  }
+
+  function launchGrandShow() {
+    const w = fxCanvas.width;
+    const h = fxCanvas.height;
+    const palettes = [
+      ["#ff9ebd", "#ffd1df", "#fff1d6"],
+      ["#a9ddff", "#d9f1ff", "#f5d99d"],
+      ["#f5d99d", "#fff4d8", "#ffb8cc"],
+      ["#c9a7ff", "#a9ddff", "#ffffff"]
+    ];
+
+    const positions = [
+      [w * .22, h * .3],
+      [w * .78, h * .26],
+      [w * .5, h * .2],
+      [w * .35, h * .42],
+      [w * .68, h * .43]
+    ];
+
+    positions.forEach((pos, i) => {
+      setTimeout(() => {
+        launchFirework(pos[0], pos[1], palettes[i % palettes.length], "burst");
+      }, i * 260);
+    });
+  }
+
+  function launchHeartFinale() {
+    const cx = fxCanvas.width / 2;
+    const cy = fxCanvas.height * .43;
+    launchFirework(cx, cy, ["#ff9ebd", "#ffd1df", "#f5d99d", "#fff1d6"], "heart");
+
+    setTimeout(() => {
+      launchFirework(fxCanvas.width * .25, fxCanvas.height * .28, ["#a9ddff", "#ffffff", "#f5d99d"], "burst");
+      launchFirework(fxCanvas.width * .75, fxCanvas.height * .3, ["#ff9ebd", "#fff1d6", "#c9a7ff"], "burst");
+    }, 650);
+  }
+
+  function startGrandFireworks() {
+    stopGrandFireworks();
+    launchGrandShow();
+
+    grandTimer = setInterval(() => {
+      const w = fxCanvas.width;
+      const h = fxCanvas.height;
+      const palettes = [
+        ["#ff9ebd", "#ffd1df", "#fff1d6"],
+        ["#a9ddff", "#d9f1ff", "#f5d99d"],
+        ["#f5d99d", "#fff4d8", "#ffb8cc"]
+      ];
+
+      launchFirework(
+        w * (.18 + Math.random() * .64),
+        h * (.18 + Math.random() * .28),
+        palettes[Math.floor(Math.random() * palettes.length)],
+        "burst"
+      );
+    }, 1250);
+
+    finaleTimer = setInterval(launchHeartFinale, 5200);
+  }
+
+  function stopGrandFireworks() {
+    clearInterval(grandTimer);
+    clearInterval(finaleTimer);
+    grandTimer = null;
+    finaleTimer = null;
+  }
+
+  function drawFx() {
+    fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+
+    spawnDust();
+
+    dust = dust.filter(p => p.y < fxCanvas.height + 20);
+    dust.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      fxCtx.globalAlpha = p.alpha;
+      fxCtx.fillStyle = `rgba(${p.color},1)`;
+      fxCtx.beginPath();
+      fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      fxCtx.fill();
+    });
+
+    burst = burst.filter(p => p.alpha > .02);
+    burst.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += .035;
+      p.alpha *= .97;
+      fxCtx.globalAlpha = p.alpha;
+      fxCtx.fillStyle = p.color;
+      fxCtx.shadowBlur = 12;
+      fxCtx.shadowColor = p.color;
+      fxCtx.beginPath();
+      fxCtx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+      fxCtx.fill();
+    });
+
+    shockwaves = shockwaves.filter(s => s.alpha > .02);
+    shockwaves.forEach(s => {
+      s.r += 3.2;
+      s.alpha *= .965;
+      fxCtx.globalAlpha = s.alpha;
+      fxCtx.strokeStyle = s.color;
+      fxCtx.lineWidth = 2;
+      fxCtx.beginPath();
+      fxCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      fxCtx.stroke();
+    });
+
+    fireworks = fireworks.filter(p => p.life > .02);
+    fireworks.forEach(p => {
+      const px = p.x;
+      const py = p.y;
+
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += .028;
+      p.vx *= .992;
+      p.vy *= .992;
+      p.life -= p.decay;
+
+      fxCtx.globalAlpha = Math.max(0, p.life);
+      fxCtx.strokeStyle = p.color;
+      fxCtx.lineWidth = p.size;
+      fxCtx.shadowBlur = 16;
+      fxCtx.shadowColor = p.color;
+
+      if (p.trail) {
+        fxCtx.beginPath();
+        fxCtx.moveTo(px, py);
+        fxCtx.lineTo(p.x, p.y);
+        fxCtx.stroke();
+      } else {
+        fxCtx.beginPath();
+        fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        fxCtx.fill();
+      }
+    });
+
+    fxCtx.globalAlpha = 1;
+    fxCtx.shadowBlur = 0;
+    requestAnimationFrame(drawFx);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeStars();
+    resizeRail();
+    resizeFx();
+    if (current === 2 && stations[journeyIndex]) {
+      setTrainTarget(stations[journeyIndex], "stopped");
+    }
+  });
+
+  resizeStars();
+  initStars();
+  drawStars();
+
+  resizeRail();
+  drawRail();
+
+  resizeFx();
+  drawFx();
+
+  showScene(0);
+})();
+</script>
+</body>
+</html>
